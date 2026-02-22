@@ -1,5 +1,5 @@
-import './assets/main.css'
-import { StrictMode, createContext, useContext } from 'react'
+import './public/assets/main.css'
+import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App';
 

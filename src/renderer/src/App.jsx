@@ -4,16 +4,16 @@ import LoginForm from './LoginForm.jsx';
 import Store from './Store.jsx';
 
 function App() {
-  const [user, setUser] = useState({ role: 'не авторизован' });
+  const [user, setUser] = useState({ role: 'не авторизован', fullname: null });
 
 
   return (
     <>
-      <>Магазин</>
+   
       <HashRouter>
         <Routes>
           <Route path='/' element={ <LoginForm setUser={setUser}/> } />
-          <Route path='/main' element={ <Store user={user}/> } />
+          <Route path='/main' element={ <Store user={user} setUser={setUser} /> } />
         </Routes>
       </HashRouter>
     </>

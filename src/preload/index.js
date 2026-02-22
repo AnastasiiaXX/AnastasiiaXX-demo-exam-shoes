@@ -2,6 +2,8 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 
 const api = {
+  authorize: (user) => ipcRenderer.invoke('authorizeUser', user),
+  getItems: () => ipcRenderer.invoke('getItems'),
   foo: (data) => ipcRenderer.invoke('sendSignal', data)
 }
 
