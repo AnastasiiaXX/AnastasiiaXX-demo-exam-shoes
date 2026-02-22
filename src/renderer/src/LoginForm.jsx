@@ -10,11 +10,11 @@ function LoginForm({ setUser }) {
       login: e.target.login.value,
       password: e.target.password.value,
     }
-    const { role, fullname } = await window.api.authorizeUser(user);
+    const { role, fullname } = await window.api.authorize(user);
     setUser({ role, fullname });
-    if (role === 'Администратор') {
+
       navigate('/main');
-    }
+
     document.querySelector('form').reset();
   }
 

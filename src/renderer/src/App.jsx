@@ -6,7 +6,6 @@ import Store from './Store.jsx';
 function App() {
   const [user, setUser] = useState({ role: 'не авторизован', fullname: null });
 
-
   return (
     <>
    

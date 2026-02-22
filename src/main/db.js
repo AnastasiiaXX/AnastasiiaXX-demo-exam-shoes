@@ -6,7 +6,7 @@ export default async () => {
     password:'qwerty',
     host: 'localhost',
     port: '5432',
-    database: 'shoes_orders'
+    database: 'shoes_test_1'
   });
 
   await client.connect();

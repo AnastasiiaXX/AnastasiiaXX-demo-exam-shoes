@@ -5,7 +5,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import connectDB from './db';
 
 
-async function authorizeUser(user) {
+async function authorizeUser(event, user) {
   const { login, password } = user;
 
   try {
@@ -29,15 +29,15 @@ async function authorizeUser(user) {
       };
     } dialog.showErrorBox('пользователь не найден', 'попробуйте ввести другой логин и/или пароль');
   } catch (e) {
-    dialog.showErrorBox('неверный логин или пароль');
+    dialog.showErrorBox('error','неверный логин или пароль');
     return 'error';
   }
 }
 
 async function getItems() {
   try {
-  const response = await global.db.query(
-    `SELECT p.unit, p.price, s.name AS supplier, m.name AS manufacturer, 
+  const response = await global.dbclient.query(
+    `SELECT p.id, p.unit, p.price, s.name AS supplier, m.name AS manufacturer, 
     c.category_name AS category, t.name AS type, p.discount, p.count_left AS count, p.description, p.photo
     FROM products p
     JOIN types t
@@ -54,9 +54,10 @@ async function getItems() {
   return response.rows;
   }
   catch (e) {
-    dialog.showErrorBox("Не удалось загрузить данные");
+    dialog.showErrorBox("Ошибка", "Не удалось загрузить данные");
     return 'error';
   }
+  
 }
 
 
