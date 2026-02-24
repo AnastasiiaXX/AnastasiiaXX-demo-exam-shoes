@@ -4,6 +4,7 @@ import { electronAPI } from '@electron-toolkit/preload'
 const api = {
   authorize: (user) => ipcRenderer.invoke('authorizeUser', user),
   getItems: () => ipcRenderer.invoke('getItems'),
+  addItem: (item) => ipcRenderer.invoke('addItem', item),
   foo: (data) => ipcRenderer.invoke('sendSignal', data)
 }
 

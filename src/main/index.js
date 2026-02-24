@@ -1,9 +1,22 @@
-import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
-import { join } from 'path'
-import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron';
+import fs from 'fs';
+import { join } from 'path';
+import path from 'path';
+import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 
 import connectDB from './db';
 
+const IMAGES_DIR = is.dev 
+  ? path.join(__dirname, '../../src/renderer/public/assets/products')
+  : path.join(__dirname, '../renderer/public/assets/products');
+
+async function saveImage(base64, fileName) {
+  if (!base64) return 'picture.png';
+  const buffer = Buffer.from(base64, 'base64');
+  const filePath = path.join(IMAGES_DIR, fileName);
+  fs.writeFileSync(filePath, buffer);
+  return fileName;
+}
 
 async function authorizeUser(event, user) {
   const { login, password } = user;
@@ -37,8 +50,9 @@ async function authorizeUser(event, user) {
 async function getItems() {
   try {
   const response = await global.dbclient.query(
-    `SELECT p.id, p.unit, p.price, s.name AS supplier, m.name AS manufacturer, 
-    c.category_name AS category, t.name AS type, p.discount, p.count_left AS count, p.description, p.photo
+    `SELECT p.id, p.unit, p.price, s.name AS supplier, p.supplier_id, p.manufacturer_id, m.name AS manufacturer, 
+    c.category_name AS category, p.category_id, p.type_id,
+    t.name AS type, p.discount, p.count_left AS count, p.description, p.photo
     FROM products p
     JOIN types t
     ON p.type_id = t.id
@@ -60,7 +74,26 @@ async function getItems() {
   
 }
 
+async function addItem(event, item) {
+  const {supplier_id, type_id, manufacturer_id, category_id, description, unit, price, discount,
+      count_left, base64Image, fileName
+     } = item;
+  try {
+    const imageName = await saveImage(base64Image, fileName);
 
+     const response = await global.dbclient.query(`
+      INSERT INTO products (supplier_id, type_id, manufacturer_id, category_id, description, unit, price, discount,
+      count_left, photo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `, [supplier_id, type_id, manufacturer_id, category_id, description, unit, price, discount,
+      count_left, imageName]);
+      dialog.showMessageBox({message: 'Товар успешно добавлен'});
+      return 'success';
+  } catch (e) {
+    console.error(e);
+    dialog.showErrorBox('Ошибка добавления', e.message || 'Не удалось добавить товар');
+    return 'error';
+  }
+}
 async function foo(event, data) {
   try {
     console.log(data)
@@ -106,6 +139,7 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('authorizeUser', authorizeUser);
   ipcMain.handle('getItems', getItems);
+  ipcMain.handle('addItem', addItem);
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)

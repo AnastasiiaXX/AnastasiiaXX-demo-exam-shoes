@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Routes, Route, HashRouter } from 'react-router';
 import LoginForm from './LoginForm.jsx';
+import AddItem from "./components/AddItem.jsx";
 import Store from './Store.jsx';
 
 function App() {
   const [user, setUser] = useState({ role: 'не авторизован', fullname: null });
+  const [items, setItems] = useState([]);
 
   return (
     <>
@@ -12,7 +14,8 @@ function App() {
       <HashRouter>
         <Routes>
           <Route path='/' element={ <LoginForm setUser={setUser}/> } />
-          <Route path='/main' element={ <Store user={user} setUser={setUser} /> } />
+          <Route path='/main' element={ <Store user={user} setUser={setUser} items={items} setItems={setItems} /> } />
+          <Route path='/addItem' element={ <AddItem items={items} /> } />
         </Routes>
       </HashRouter>
     </>
