@@ -36,11 +36,11 @@ async function authorizeUser(event, user) {
 
     if (user) {
       return {
-        login: user.login,
         fullname: user.fullname,
         role: user.role
       };
-    } dialog.showErrorBox('пользователь не найден', 'попробуйте ввести другой логин и/или пароль');
+    } 
+    dialog.showErrorBox('пользователь не найден', 'попробуйте ввести другой логин и/или пароль');
   } catch (e) {
     dialog.showErrorBox('error','неверный логин или пароль');
     return 'error';
@@ -50,7 +50,7 @@ async function authorizeUser(event, user) {
 async function getItems() {
   try {
   const response = await global.dbclient.query(
-    `SELECT p.id, p.unit, p.price, s.name AS supplier, p.supplier_id, p.manufacturer_id, m.name AS manufacturer, 
+    `SELECT p.id, p.article, p.unit, p.price, s.name AS supplier, p.supplier_id, p.manufacturer_id, m.name AS manufacturer, 
     c.category_name AS category, p.category_id, p.type_id,
     t.name AS type, p.discount, p.count_left AS count, p.description, p.photo
     FROM products p
@@ -81,7 +81,7 @@ async function addItem(event, item) {
   try {
     const imageName = await saveImage(base64Image, fileName);
 
-     const response = await global.dbclient.query(`
+    await global.dbclient.query(`
       INSERT INTO products (supplier_id, type_id, manufacturer_id, category_id, description, unit, price, discount,
       count_left, photo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       `, [supplier_id, type_id, manufacturer_id, category_id, description, unit, price, discount,
@@ -94,6 +94,78 @@ async function addItem(event, item) {
     return 'error';
   }
 }
+
+async function deleteItem(event, id, article) {
+  try {
+    const checkOrder = await global.dbclient.query(
+      `SELECT id FROM order_items_count WHERE article = $1 LIMIT 1`, [article]
+    );
+
+    if (checkOrder.rows.length > 0) {
+      dialog.showErrorBox('error', 'item is in an order, cannot delete');
+      return 'error';
+    }
+
+    const imageQuery = await global.dbclient.query(
+      `SELECT photo FROM products WHERE id = $1`, [id]
+    );
+
+    const image = imageQuery.rows[0]?.photo;
+
+    await global.dbclient.query('DELETE FROM products WHERE id = $1', [id]);
+
+    if (image && image !== 'picture.png') {
+      const filePath = path.join(IMAGES_DIR, image);
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    }
+    dialog.showMessageBox({message: 'Item deleted'});
+    return 'success';
+  } catch (e) {
+    dialog.showErrorBox('Error deleting item', e.message);
+    return 'error';
+  }
+}
+
+async function updateItem(event, item) {
+  const { id, type_id, category_id, supplier_id, manufacturer_id,
+          description, unit, price, discount, count_left,
+          base64Image, fileName, currentPhoto } = item;
+  try {
+    let imageName = currentPhoto;
+
+    if (base64Image && fileName) {
+      imageName = await saveImage(base64Image, fileName);
+      if (currentPhoto && currentPhoto !== 'picture.png') {
+        const oldPath = path.join(IMAGES_DIR, currentPhoto);
+        if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+      }
+    }
+
+    await global.dbclient.query(`
+      UPDATE products SET
+        type_id = $1,
+        category_id = $2,
+        supplier_id = $3,
+        manufacturer_id = $4,
+        description = $5,
+        unit = $6,
+        price = $7,
+        discount = $8,
+        count_left = $9,
+        photo = $10
+      WHERE id = $11
+    `, [type_id, category_id, supplier_id, manufacturer_id,
+        description, unit, price, discount, count_left, imageName, id]);
+
+    dialog.showMessageBox({ message: 'Товар успешно обновлён' });
+    return 'success';
+  } catch(e) {
+    console.error(e);
+    dialog.showErrorBox('Ошибка обновления', e.message);
+    return 'error';
+  }
+}
+
 async function foo(event, data) {
   try {
     console.log(data)
@@ -140,6 +212,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('authorizeUser', authorizeUser);
   ipcMain.handle('getItems', getItems);
   ipcMain.handle('addItem', addItem);
+  ipcMain.handle('deleteItem', deleteItem);
+  ipcMain.handle('updateItem', updateItem);
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)

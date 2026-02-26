@@ -5,6 +5,8 @@ const api = {
   authorize: (user) => ipcRenderer.invoke('authorizeUser', user),
   getItems: () => ipcRenderer.invoke('getItems'),
   addItem: (item) => ipcRenderer.invoke('addItem', item),
+  deleteItem: (id, article) => ipcRenderer.invoke('deleteItem', id, article),
+  updateItem: (item) => ipcRenderer.invoke('updateItem', item),
   foo: (data) => ipcRenderer.invoke('sendSignal', data)
 }
 

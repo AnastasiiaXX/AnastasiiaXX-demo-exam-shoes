@@ -1,7 +1,6 @@
 import { useNavigate } from "react-router";
 
 function LoginForm({ setUser }) {
-  console.log(setUser);
   const navigate = useNavigate();
 
   async function submitHandler(e) {
@@ -10,12 +9,14 @@ function LoginForm({ setUser }) {
       login: e.target.login.value,
       password: e.target.password.value,
     }
-    const { role, fullname } = await window.api.authorize(user);
+    const result = await window.api.authorize(user);
+    if (!result || result === 'error') {
+      alert('Неверный логин или пароль');
+      return;
+    }
+    const { role, fullname } = result;
     setUser({ role, fullname });
-
-      navigate('/main');
-
-    document.querySelector('form').reset();
+    navigate('/main');
   }
 
   return (

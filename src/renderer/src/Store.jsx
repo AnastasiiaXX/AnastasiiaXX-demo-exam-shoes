@@ -2,8 +2,7 @@ import { useNavigate } from "react-router";
 import ItemCard from './components/ItemCard';
 import { useEffect, useState } from "react";
 
-export default function Store({ user, setUser }) {
- const [items, setItems] = useState([]);
+export default function Store({ user, setUser, items, setItems }) {
  const navigate = useNavigate();
  const [searchText, setSearchText] = useState('');
  const [selectedSupplier, setSelectedSupplier] = useState('Все поставщики');
@@ -91,7 +90,12 @@ export default function Store({ user, setUser }) {
     )}
 
     <div className="container">
-      {displayedItems.map(item => < ItemCard item={item} key={item.id} user={user}/>)}
+      {displayedItems.map(item => < ItemCard item={item} key={item.id} user={user} onDelete={
+        async () => {
+          const updated = await window.api.getItems();
+          setItems(updated);
+        }
+      }/>)}
     </div>
     </>
   )
